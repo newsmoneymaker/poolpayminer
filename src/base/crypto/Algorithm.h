@@ -119,6 +119,7 @@ public:
         RX_PP           = 0x72151270,   // "rx/pp"            RandomX with its own Argon2 salt over the 112 byte block header, block valid by the RandomX commitment (PoolPayCoin). Same construction as RX_SCASH, own salt.
         RX_KEVA         = 0x7215126b,   // "rx/keva"          RandomKeva: RandomX with its own Argon2 salt and smaller L2/L3 scratchpad (Kevacoin).
         RX_VEIL         = 0x72151201,   // "rx/veil"          RandomX (reference configuration) over the double SHA-256 of the block header (Veil).
+        RX_VTX          = 0x72151271,   // "rx/vtx"           RandomX (reference configuration, stock -- confirmed via depends/packages/randomx.mk pulling tevador/RandomX v1.2.3 directly, no fork) over the plain 80 byte Bitcoin-style block header (Vexta). Seed-height schedule (epoch 2048, lag 64) is the POOL's concern (it sends seed_hash per job, same generic mechanism every rx/* variant already uses), not this miner's.
         AR2_CHUKWA      = 0x61130000,   // "argon2/chukwa"    Argon2id (Chukwa).
         AR2_CHUKWA_V2   = 0x61140000,   // "argon2/chukwav2"  Argon2id (Chukwa v2).
         AR2_WRKZ        = 0x61120000,   // "argon2/wrkz"      Argon2id (WRKZ)
@@ -258,6 +259,7 @@ public:
     static const char *kRX_SFX;
     static const char *kRX_EPIC;
     static const char *kRX_VEIL;
+    static const char *kRX_VTX;
     static const char *kRX_SCASH;
     static const char *kRX_PP;
     static const char *kRX_XLA;

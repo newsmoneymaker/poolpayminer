@@ -84,6 +84,7 @@ const char *Algorithm::kRX_GRAFT        = "rx/graft";
 const char *Algorithm::kRX_SFX          = "rx/sfx";
 const char *Algorithm::kRX_EPIC         = "rx/epic";
 const char *Algorithm::kRX_VEIL         = "rx/veil";
+const char *Algorithm::kRX_VTX          = "rx/vtx";
 const char *Algorithm::kRX_SCASH        = "rx/scash";
 const char *Algorithm::kRX_PP           = "rx/pp";
 const char *Algorithm::kRX_XLA          = "rx/xla";
@@ -206,6 +207,7 @@ static const std::map<uint32_t, const char *> kAlgorithmNames = {
     ALGO_NAME(RX_SFX),
     ALGO_NAME(RX_EPIC),
     ALGO_NAME(RX_VEIL),
+    ALGO_NAME(RX_VTX),
     ALGO_NAME(RX_SCASH),
     ALGO_NAME(RX_PP),
     ALGO_NAME(RX_XLA),
@@ -371,6 +373,8 @@ static const std::map<const char *, Algorithm::Id, aliasCompare> kAlgorithmAlias
                                     ALGO_ALIAS(RX_SFX,          "randomsfx"),
     ALGO_ALIAS_AUTO(RX_EPIC),       ALGO_ALIAS(RX_EPIC,         "randomx/epic"),
     ALGO_ALIAS_AUTO(RX_VEIL),       ALGO_ALIAS(RX_VEIL,         "randomx/veil"),
+    ALGO_ALIAS_AUTO(RX_VTX),        ALGO_ALIAS(RX_VTX,          "randomx/vtx"),
+                                    ALGO_ALIAS(RX_VTX,          "randomvtx"),
     ALGO_ALIAS_AUTO(RX_SCASH),      ALGO_ALIAS(RX_SCASH,        "randomx/scash"),
                                     ALGO_ALIAS(RX_SCASH,        "randomscash"),
     ALGO_ALIAS_AUTO(RX_PP),         ALGO_ALIAS(RX_PP,           "randomx/pp"),
@@ -535,7 +539,7 @@ std::vector<xmrig::Algorithm> xmrig::Algorithm::all(const std::function<bool(con
         CN_HEAVY_0, CN_HEAVY_TUBE, CN_HEAVY_XHV,
         CN_PICO_0, CN_PICO_TLO,
         CN_UPX2,
-        RX_0, RX_V2, RX_WOW, RX_ARQ, RX_GRAFT, RX_SFX, RX_YADA, RX_EPIC, RX_VEIL, RX_C64, RX_SCASH, RX_PP, RX_XLA, RX_KEVA,
+        RX_0, RX_V2, RX_WOW, RX_ARQ, RX_GRAFT, RX_SFX, RX_YADA, RX_EPIC, RX_VEIL, RX_VTX, RX_C64, RX_SCASH, RX_PP, RX_XLA, RX_KEVA,
         AR2_CHUKWA, AR2_CHUKWA_V2, AR2_WRKZ,
         KAWPOW_RVN,
         GHOSTRIDER_RTM,

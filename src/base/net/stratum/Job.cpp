@@ -218,6 +218,14 @@ size_t xmrig::Job::nonceOffset() const
         return 140;
     }
 
+    if (algorithm() == Algorithm::RX_VTX) {
+        // Vexta: plain 80 byte Bitcoin-style header (version, prev hash, merkle root, time, bits, NONCE) --
+        // unlike RX_PP/RX_SCASH there is no extra "hashRandomX" commitment field appended (confirmed from
+        // Vexta's own src/primitives/block.cpp: GetRandomXPoWHash hashes the standard SER_GETHASH 80-byte
+        // header directly), so the nonce sits at the very end of the ordinary header, not inside an extended one.
+        return 76;
+    }
+
     if (algorithm() == Algorithm::RX_XCB) {
         // Core Blockchain (XCB): the job's blob is just the 32 byte sealhash; the 8 byte nonce (native
         // x86 little-endian, matching go-core's own LittleEndian seed encoding) is appended right after
