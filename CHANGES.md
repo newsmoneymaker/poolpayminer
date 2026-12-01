@@ -1,3 +1,17 @@
+# Add Vexta (VTX) mining support: new `rx/vtx` algorithm (1.1.46)
+
+* Vexta's RandomX is stock (confirmed: its own `depends/packages/randomx.mk` pulls
+  `tevador/RandomX` tag v1.2.3 directly, no fork; no custom flags/salt/personalization in its own
+  wrapper) -- the only coin-specific part is a seed-height schedule (epoch 2048, lag 64,
+  floor-based) that differs from Monero's, and that is the POOL's job (it computes and sends
+  `seed_hash` per job), not the miner's. So this needed no new hashing code at all: just a new
+  algorithm id and the right `nonceOffset` (76, a plain 80-byte Bitcoin-style header, no commitment
+  field unlike `rx/pp`/`rx/scash`).
+* Real end-to-end test passed against the real vtx-nodejs-pool: connected, received real jobs (the
+  seed matched independently on both sides), submitted shares, accepted.
+* `-a rx/vtx` or `--coin=vtx`; login is your Vexta address, optionally with a worker name. The
+  package has it as `config-vtx.json`.
+
 # Add Cascoin (CAS) mining support: new `minotaurx` algorithm (1.1.45)
 
 * Cascoin's CPU-only PoW ("MinotaurX" -- the coin also has a separate SHA256 ASIC side this miner
