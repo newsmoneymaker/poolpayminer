@@ -566,15 +566,22 @@ void workerThreadProc(SharedState &state)
 
         const unsigned int score = scorer->computeScoreFromParent(rootAnn, job.computorPubkey, nonce, job.anchorDigest);
         state.attempts.fetch_add(1);
-        if (score != QubicScorer::INVALID_SCORE_VALUE) {
-            state.noteScore(score);
-        }
 
         // The job may have rotated while this attempt ran (each attempt costs real seconds): a stale
         // solution for an old anchor/seed would just be rejected by the pool, so drop it here instead
-        // of spending a submit round trip on it.
+        // of spending a submit round trip on it -- BEFORE noteScore(), so a stale attempt's score
+        // never reaches the displayed "best score this round" stat either. Previously this check ran
+        // after noteScore(), so a qualifying score (<=threshold) from a stale, just-rotated job would
+        // show up in the log as a seeming win that was never actually submitted.
         if (job.version != state.currentJob().version) {
+            if (score != QubicScorer::INVALID_SCORE_VALUE && score <= job.threshold) {
+                fprintf(stderr, "poolpayminer: qubic: discarding a qualifying score %u (job rotated mid-attempt, not submitted)\n", score);
+            }
             continue;
+        }
+
+        if (score != QubicScorer::INVALID_SCORE_VALUE) {
+            state.noteScore(score);
         }
 
         if (score != QubicScorer::INVALID_SCORE_VALUE && score <= job.threshold) {

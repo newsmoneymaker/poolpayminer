@@ -1,3 +1,12 @@
+# Qubic: fix a qualifying score being silently discarded without a submit (1.1.47)
+
+* `src/qubic/Dispatch.cpp`'s worker loop recorded a found score into the displayed "best score this
+  round" stat BEFORE checking whether the job had rotated mid-attempt -- so a stale-but-qualifying
+  attempt (score <= threshold) would show up in the log as an apparent win, while the very next line
+  silently dropped it without ever queuing a submit. Fixed by moving the staleness check before the
+  score is recorded, and added an explicit log line for this specific case (a qualifying score
+  discarded because its job rotated) so it's visible instead of silent if it happens again.
+
 # Add Vexta (VTX) mining support: new `rx/vtx` algorithm (1.1.46)
 
 * Vexta's RandomX is stock (confirmed: its own `depends/packages/randomx.mk` pulls
