@@ -21,6 +21,18 @@
 #define APP_VER_MINOR  26
 #define APP_VER_PATCH  0
 
+// poolpayminer's own release version (CHANGES.md / GitHub tags) -- separate from APP_VERSION above,
+// which is the underlying XMRig fork version this is built on and stays meaningful on its own (shown
+// in the startup banner, user-agent strings, etc. throughout the rest of this codebase). Before this,
+// the Windows .exe's own embedded FileVersion/ProductVersion resource used APP_VER_MAJOR/MINOR/PATCH
+// (the XMRig base version), so every past release's exe showed "6.26.0.0" in its file properties
+// regardless of which poolpayminer version it actually was -- found 2026-12-06 from a direct user
+// report while shipping 1.1.48. Bump this on every release alongside CHANGES.md.
+#define POOLPAYMINER_VERSION     "1.1.48"
+#define POOLPAYMINER_VER_MAJOR   1
+#define POOLPAYMINER_VER_MINOR   1
+#define POOLPAYMINER_VER_PATCH   48
+
 #ifdef _MSC_VER
 #   if (_MSC_VER >= 1950)
 #       define MSVC_VERSION 2026
