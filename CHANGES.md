@@ -1,3 +1,16 @@
+# Qubic: fix duplicate/stuck solutions caused by a weak per-thread RNG seed (1.1.48)
+
+* `src/qubic/Dispatch.cpp`'s worker threads each seeded their own `std::mt19937_64` from
+  `std::random_device{}()` alone, with no per-thread salt. On this project's Windows cross-compile
+  toolchain (old mingw-w64, gcc 8.3.0), that source can be weak/low-resolution enough that threads
+  started microseconds apart get identical or correlated seeds -- confirmed from a real user's log:
+  one accepted solution followed by 18 straight "duplicate solution" pool rejects (other threads
+  independently computing and submitting the exact same nonce), then the same score repeatedly
+  reappearing as a discarded stale attempt across several job rotations, which a real RNG collision
+  that rare cannot explain. Fixed by mixing the thread index, a high-resolution timestamp, and a hash
+  of the thread's own `std::thread::id` into each thread's seed via `std::seed_seq`, guaranteeing a
+  distinct seed per thread even if `random_device` itself returns the same value to all of them.
+
 # Qubic: fix a qualifying score being silently discarded without a submit (1.1.47)
 
 * `src/qubic/Dispatch.cpp`'s worker loop recorded a found score into the displayed "best score this

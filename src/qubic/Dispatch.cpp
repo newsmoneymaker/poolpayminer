@@ -46,6 +46,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <mutex>
 #include <queue>
 #include <random>
@@ -528,9 +529,31 @@ void randomNonce(std::mt19937_64 &rng, unsigned char nonce[32])
 }
 
 
-void workerThreadProc(SharedState &state)
+void workerThreadProc(SharedState &state, unsigned int threadIndex)
 {
-    std::mt19937_64 rng(std::random_device{}());
+    // std::random_device{}() ALONE is not a safe seed source across many threads started this close
+    // together: on at least some older mingw-w64 CRT builds (this project's own Windows target,
+    // gcc 8.3.0 -- see critical-windows-crosscompile-llvm-mingw-old.md) it's documented to fall back
+    // to a low-resolution/weak source, which can hand two threads spawned microseconds apart the
+    // IDENTICAL seed. That's silent and easy to miss in a single-threaded test, but with 32 threads
+    // all running the exact same randomNonce() call sequence against the exact same job data, two
+    // identically-seeded threads produce the exact same nonce stream and therefore the exact same
+    // score, repeatedly -- confirmed from a real miner log 2026-12-06: a solution got accepted, then
+    // 18 straight "duplicate solution" rejects (other threads independently finding and submitting
+    // that SAME nonce), then the SAME score (4288) kept reappearing as "discarding a qualifying
+    // score" across several subsequent job rotations, which a one-in-a-trillion coincidence of
+    // genuinely random 32-bit-ish scores colliding repeatedly cannot explain. Mixing in the thread
+    // index and a high-resolution timestamp guarantees every thread's seed differs even if
+    // random_device itself returns the same value to all of them.
+    const auto hiResTick = std::chrono::high_resolution_clock::now().time_since_epoch().count();
+    std::seed_seq seedSeq{
+        static_cast<uint32_t>(std::random_device{}()),
+        static_cast<uint32_t>(threadIndex),
+        static_cast<uint32_t>(hiResTick),
+        static_cast<uint32_t>(hiResTick >> 32),
+        static_cast<uint32_t>(std::hash<std::thread::id>{}(std::this_thread::get_id())),
+    };
+    std::mt19937_64 rng(seedSeq);
     std::unique_ptr<QubicScorer> scorer;
     uint64_t loadedSeedVersion = 0;
     uint64_t loadedTaskVersion = 0;
@@ -722,7 +745,7 @@ bool maybeDispatch(int argc, char **argv, int &exitCode)
     SharedState state;
     std::vector<std::thread> workers;
     for (unsigned int i = 0; i < threads; ++i) {
-        workers.emplace_back(workerThreadProc, std::ref(state));
+        workers.emplace_back(workerThreadProc, std::ref(state), i);
     }
     std::thread liveFetchThread(liveFetchThreadProc);
 
