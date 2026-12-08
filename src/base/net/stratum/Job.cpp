@@ -187,6 +187,7 @@ size_t xmrig::Job::nonceOffset() const
     case Algorithm::YESPOWER:
     case Algorithm::YESCRYPT:
     case Algorithm::FLEX:
+    case Algorithm::ODOCRYPT_FAM:
         return 76;
 
     case Algorithm::X16RS:

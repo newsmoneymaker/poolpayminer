@@ -1,3 +1,16 @@
+# Add Odocrypt algorithm (DigiByte) -- `odocrypt` (1.1.49)
+
+* New algorithm `odocrypt` (aliases `dgb`/`digibyte`/`odo`): DigiByte's 5th MultiAlgo PoW. A 1:1 port of
+  DigiByte-Core's own `OdoCrypt` (seeded SPN block cipher, 84 rounds, 640-bit block) + `Keccak-p[800,12]`
+  pipeline, verified bit-exact against all 6 of the coin's own official `OdoCrypt::Encrypt` test vectors.
+  The epoch key (DigiByte's "self-modifies every 10 days" schedule) is derived directly from the block
+  header's own `nTime` field already present in every job -- no out-of-band seed needed from the pool,
+  unlike RandomX's `seed_hash`. The constructed cipher schedule is cached per worker thread, keyed on the
+  epoch key, rather than rebuilt on every single hash. Plain Bitcoin-stratum wire protocol, standard
+  80-byte header, nonce at the usual offset 76. CPU-only, no memory-hardness (small fixed state, fits
+  entirely in L1) -- a fast algorithm, comparable to other small-state ciphers, not RandomX-class.
+  No DigiByte pool exists yet (node still syncing); this release only ships miner-side support.
+
 # Qubic: fix duplicate/stuck solutions caused by a weak per-thread RNG seed (1.1.48)
 
 * `src/qubic/Dispatch.cpp`'s worker threads each seeded their own `std::mt19937_64` from

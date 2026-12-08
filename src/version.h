@@ -28,10 +28,10 @@
 // (the XMRig base version), so every past release's exe showed "6.26.0.0" in its file properties
 // regardless of which poolpayminer version it actually was -- found 2026-12-06 from a direct user
 // report while shipping 1.1.48. Bump this on every release alongside CHANGES.md.
-#define POOLPAYMINER_VERSION     "1.1.48"
+#define POOLPAYMINER_VERSION     "1.1.49"
 #define POOLPAYMINER_VER_MAJOR   1
 #define POOLPAYMINER_VER_MINOR   1
-#define POOLPAYMINER_VER_PATCH   48
+#define POOLPAYMINER_VER_PATCH   49
 
 #ifdef _MSC_VER
 #   if (_MSC_VER >= 1950)

@@ -260,6 +260,20 @@ size_t inline generate<Algorithm::CN_GPU_FAM>(Threads<CpuThreads>& threads, uint
 #endif
 
 
+#ifdef XMRIG_ALGO_ODOCRYPT
+template<>
+size_t inline generate<Algorithm::ODOCRYPT_FAM>(Threads<CpuThreads>& threads, uint32_t limit)
+{
+    // Same VerusHash/Kryptokrona/CN_GPU lesson: without this specialization, --auto / no explicit --threads
+    // leaves ODOCRYPT with an empty thread profile and CpuBackend::isEnabled() reports it disabled, which is
+    // exactly what caused the real "incompatible/disabled algorithm \"odocrypt\" detected, reconnect" loop
+    // found while end-to-end testing this integration (2026-12-08) -- confirmed via CpuConfig::generate()
+    // only iterating a fixed list of Algorithm::Family values that didn't yet include this one.
+    return generate(Algorithm::kODOCRYPT, threads, Algorithm::ODOCRYPT, limit);
+}
+#endif
+
+
 } /* namespace xmrig */
 
 

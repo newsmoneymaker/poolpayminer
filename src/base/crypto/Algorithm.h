@@ -185,6 +185,19 @@ public:
                                         // the algorithm's real per-thread scratchpad, unlike VERUSHASH/RX_XCB's placeholder bytes above. Plain
                                         // cryptonote-nodejs-pool wire protocol (blob+target via the generic Client::parseJob(), default 39 byte
                                         // nonce offset) -- no dedicated EthStratumClient/Pool.cpp branch needed, unlike VERUSHASH/RX_XCB.
+        ODOCRYPT        = 0x6f010000,   // "odocrypt"         Odocrypt (DigiByte's 5th MultiAlgo PoW, DGB_ODO): own seeded SPN block cipher
+                                        // (OdoCrypt, 84 rounds, 640-bit/80-byte block, key-scheduled from an epoch key) over the 80 byte
+                                        // header, zero-padded into a 100-byte Keccak-p[800] state with a single 0x01 domain-separation byte
+                                        // at offset [len], then Keccak-p[800] 12 rounds, truncated to the first 32 bytes -- see
+                                        // src/crypto/odocrypt/{odocrypt,keccakp800,hashodo}. Ported 1:1 from DigiByte-Core's own
+                                        // src/crypto/odocrypt.{h,cpp} and src/crypto/KeccakP-800-reference.cpp (develop branch), verified
+                                        // against all 6 of the coin's own OdoCrypt::Encrypt test vectors (keys 0, 1, 0x80808080, 0x12345678,
+                                        // 1729, 0xD59) -- bit-exact. The "self-modifies every 10 days" framing in public descriptions is just
+                                        // this epoch key being regenerated (key = header nTime - (nTime % 864000) on mainnet, the pool computes
+                                        // this and sends it as the job's own "key" field, same shape as RandomX's seed_hash) -- NOT a VM/JIT or
+                                        // memory-hard construction, no dataset/scratchpad at all (second byte 0x01 is a true near-zero
+                                        // placeholder, like X16RS_HAC, not an approximation of a real memory cost). Bitcoin-stratum wire
+                                        // protocol (plain 80 byte header, nonce at the standard offset 76) -- see Pool::isBitcoinStratum below.
     };
 
     enum Family : uint32_t {
@@ -208,7 +221,8 @@ public:
         VERUS           = 0x76000000,
         RANDOMY         = 0x43000000,
         KRYPTOKRONA     = 0x4b000000,
-        CN_GPU_FAM      = 0x67000000
+        CN_GPU_FAM      = 0x67000000,
+        ODOCRYPT_FAM    = 0x6f000000
     };
 
     static const char *kINVALID;
@@ -321,6 +335,10 @@ public:
     static const char* kVERUSHASH;
 #   endif
 
+#   ifdef XMRIG_ALGO_ODOCRYPT
+    static const char* kODOCRYPT;
+#   endif
+
 #   ifdef XMRIG_ALGO_XCB
     static const char* kRX_XCB;
 #   endif
@@ -353,7 +371,7 @@ public:
     inline size_t l2() const                                { return l2(m_id); }
     inline uint32_t family() const                          { return family(m_id); }
     // the algorithms that speak Bitcoin's Stratum (mining.subscribe/notify with coinb1/coinb2, see EthStratumClient) and are mined over an 80 byte header
-    static inline constexpr bool isBitcoinStratum(Id id)    { return id == GHOSTRIDER_RTM || id == FORTUNEHASH_FTB || id == MINOTAURX_CAS || id == YESPOWER_R16 || id == YESPOWER_TIDE || id == YESPOWER_ADVC || id == YESCRYPT_R8 || id == YESCRYPT_R16 || id == YESCRYPT_R32 || id == FLEX_KCN || id == FLEX_LCN || id == VERUSHASH; }
+    static inline constexpr bool isBitcoinStratum(Id id)    { return id == GHOSTRIDER_RTM || id == FORTUNEHASH_FTB || id == MINOTAURX_CAS || id == YESPOWER_R16 || id == YESPOWER_TIDE || id == YESPOWER_ADVC || id == YESCRYPT_R8 || id == YESCRYPT_R16 || id == YESCRYPT_R32 || id == FLEX_KCN || id == FLEX_LCN || id == VERUSHASH || id == ODOCRYPT; }
     inline bool isBitcoinStratum() const                    { return isBitcoinStratum(m_id); }
     inline uint32_t minIntensity() const                    { return ((m_id == GHOSTRIDER_RTM || m_id == FORTUNEHASH_FTB) ? 8 : 1); };
     inline uint32_t maxIntensity() const                    { return isCN() ? 5 : ((m_id == GHOSTRIDER_RTM || m_id == FORTUNEHASH_FTB) ? 8 : 1); };

@@ -146,6 +146,10 @@ const char* Algorithm::kX16RS_HAC       = "x16rs";
 const char* Algorithm::kVERUSHASH       = "verushash";
 #endif
 
+#ifdef XMRIG_ALGO_ODOCRYPT
+const char* Algorithm::kODOCRYPT        = "odocrypt";
+#endif
+
 #ifdef XMRIG_ALGO_XCB
 const char* Algorithm::kRX_XCB          = "rx/xcb";
 #endif
@@ -258,6 +262,10 @@ static const std::map<uint32_t, const char *> kAlgorithmNames = {
 
 #   ifdef XMRIG_ALGO_VERUSHASH
     ALGO_NAME(VERUSHASH),
+#   endif
+
+#   ifdef XMRIG_ALGO_ODOCRYPT
+    ALGO_NAME(ODOCRYPT),
 #   endif
 
 #   ifdef XMRIG_ALGO_XCB
@@ -453,6 +461,12 @@ static const std::map<const char *, Algorithm::Id, aliasCompare> kAlgorithmAlias
                                      ALGO_ALIAS(VERUSHASH, "verus"),
 #   endif
 
+#   ifdef XMRIG_ALGO_ODOCRYPT
+    ALGO_ALIAS_AUTO(ODOCRYPT),       ALGO_ALIAS(ODOCRYPT, "dgb"),
+                                     ALGO_ALIAS(ODOCRYPT, "digibyte"),
+                                     ALGO_ALIAS(ODOCRYPT, "odo"),
+#   endif
+
 #   ifdef XMRIG_ALGO_XCB
     ALGO_ALIAS_AUTO(RX_XCB),         ALGO_ALIAS(RX_XCB, "xcb"),
                                      ALGO_ALIAS(RX_XCB, "randomy"),
@@ -552,7 +566,8 @@ std::vector<xmrig::Algorithm> xmrig::Algorithm::all(const std::function<bool(con
         VERUSHASH,
         RX_XCB,
         KRYPTOKRONA_V2,
-        CN_GPU
+        CN_GPU,
+        ODOCRYPT
     };
 
     Algorithms out;

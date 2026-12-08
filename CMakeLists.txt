@@ -59,6 +59,10 @@ if (CMAKE_SIZEOF_VOID_P EQUAL 8 AND (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE
 else()
     option(WITH_CCX_GPU     "Enable CryptoNight-GPU algorithm (Conceal / CCX, post-V8 hard fork)" OFF)
 endif()
+# Odocrypt (DigiByte's 5th MultiAlgo PoW algorithm). Plain portable C++ (uint64_t shift/XOR SPN cipher +
+# Keccak-p[800]), no AES-NI/PCLMUL/AVX2 intrinsics at all -- unlike WITH_VERUSHASH/WITH_XCB/WITH_KRYPTOKRONA
+# above, no platform restriction needed, ON on every target.
+option(WITH_ODOCRYPT        "Enable Odocrypt algorithm (DigiByte)" ON)
 option(WITH_HTTP            "Enable HTTP protocol support (client/server)" ON)
 option(WITH_DEBUG_LOG       "Enable debug log output" OFF)
 option(WITH_TLS             "Enable OpenSSL support" ON)
@@ -322,6 +326,7 @@ include(cmake/x16rs.cmake)
 include(cmake/verus.cmake)
 include(cmake/kryptokrona.cmake)
 include(cmake/ccx_gpu.cmake)
+include(cmake/odocrypt.cmake)
 include(cmake/OpenSSL.cmake)
 # minotaurx.cpp uses OpenSSL's SHA512() directly (see its own comment for why) -- must come AFTER
 # cmake/OpenSSL.cmake so OPENSSL_INCLUDE_DIR is already set and in scope when its add_subdirectory() runs.
@@ -361,7 +366,7 @@ if (WITH_DEBUG_LOG)
 endif()
 
 add_executable(${CMAKE_PROJECT_NAME} ${HEADERS} ${SOURCES} ${SOURCES_OS} ${HEADERS_CRYPTO} ${SOURCES_CRYPTO} ${SOURCES_SYSLOG} ${TLS_SOURCES} ${XMRIG_ASM_SOURCES})
-target_link_libraries(${CMAKE_PROJECT_NAME} ${XMRIG_ASM_LIBRARY} ${OPENSSL_LIBRARIES} ${UV_LIBRARIES} ${EXTRA_LIBS} ${CPUID_LIB} ${ARGON2_LIBRARY} ${ETHASH_LIBRARY} ${FORTUNEHASH_LIBRARY} ${MINOTAURX_LIBRARY} ${GHOSTRIDER_LIBRARY} ${YESPOWER_LIBRARY} ${YESCRYPT_LIBRARY} ${FLEX_LIBRARY} ${X16RS_LIBRARY} ${VERUS_LIBRARY} ${XCB_LIBRARY} ${KRYPTOKRONA_LIBRARY} ${CCX_GPU_LIBRARY})
+target_link_libraries(${CMAKE_PROJECT_NAME} ${XMRIG_ASM_LIBRARY} ${OPENSSL_LIBRARIES} ${UV_LIBRARIES} ${EXTRA_LIBS} ${CPUID_LIB} ${ARGON2_LIBRARY} ${ETHASH_LIBRARY} ${FORTUNEHASH_LIBRARY} ${MINOTAURX_LIBRARY} ${GHOSTRIDER_LIBRARY} ${YESPOWER_LIBRARY} ${YESCRYPT_LIBRARY} ${FLEX_LIBRARY} ${X16RS_LIBRARY} ${VERUS_LIBRARY} ${XCB_LIBRARY} ${KRYPTOKRONA_LIBRARY} ${CCX_GPU_LIBRARY} ${ODOCRYPT_LIBRARY})
 
 if (WIN32)
     if (NOT ARM_TARGET)

@@ -84,6 +84,10 @@ extern "C" {
 #ifdef XMRIG_ALGO_CCX_GPU
 #   include "crypto/ccx_gpu/ccx_gpu_hash.h"
 #endif
+
+#ifdef XMRIG_ALGO_ODOCRYPT
+#   include "crypto/odocrypt/hashodo.h"
+#endif
 #include "net/JobResults.h"
 
 
@@ -387,6 +391,63 @@ static bool flexLcnSelfTest()
 
     uint8_t output[32];
     flexLcnHash(input, sizeof(input), output);
+
+    return memcmp(output, expected, sizeof(output)) == 0;
+}
+#endif
+
+
+#ifdef XMRIG_ALGO_ODOCRYPT
+// DigiByte (DGB): Odocrypt. The epoch key is NOT sent out-of-band by the pool (unlike RandomX's seed_hash)
+// -- it's derived directly from the header's OWN nTime field, which is already part of the 80-byte blob
+// every job carries: key = nTime - (nTime % 864000) (864000 = 10 days in seconds, DigiByte mainnet's real
+// nOdoShapechangeInterval, confirmed from the node's own src/primitives/block.cpp). nTime is the standard
+// Bitcoin-header little-endian uint32 at offset 68. HashOdo() then zero-pads the 80 input bytes into a
+// 100-byte Keccak-p[800] state, sets byte[80]=1 (domain separation), runs OdoCrypt(key).Encrypt() over the
+// first 80 bytes, Keccak-p[800] 12 rounds over the full 100, and truncates to 32 bytes -- see
+// src/crypto/odocrypt/hashodo.h.
+static void odocryptHash(const uint8_t *input, size_t size, uint8_t *output)
+{
+    uint32_t nTime;
+    memcpy(&nTime, input + 68, 4); // already little-endian on x86-64, no byteswap needed
+    const uint32_t key = nTime - (nTime % 864000u);
+
+    // Cache the constructed cipher schedule per worker thread, keyed on the epoch key -- rebuilding
+    // OdoCrypt's 84-round sbox/pbox/round-key tables on every single hash call (one per nonce tried)
+    // instead of once per 10-day epoch was measured to be the dominant cost by a wide margin.
+    static thread_local uint32_t cachedKey = 0;
+    static thread_local bool haveCached = false;
+    static thread_local odo::OdoCrypt *cachedCipher = nullptr;
+
+    if (!haveCached || key != cachedKey) {
+        delete cachedCipher;
+        cachedCipher = new odo::OdoCrypt(key);
+        cachedKey    = key;
+        haveCached   = true;
+    }
+
+    odo::HashOdo(input, size, *cachedCipher, output);
+}
+
+
+static bool odocryptSelfTest()
+{
+    // Unit test of this wrapper (all-zero 80 byte header -> nTime=0 -> key=0), NOT yet a real mined-block
+    // vector -- the DigiByte node (srv6) is still syncing from genesis as of 2026-12-08, so no real Odocrypt
+    // block has been pulled for cross-check yet. The underlying OdoCrypt::Encrypt step IS verified against
+    // all 6 of DigiByte-Core's own official test vectors (see src/crypto/odocrypt/odocrypt.h) -- this test
+    // only confirms the wrapper (key derivation + HashOdo padding/Keccak glue) stays byte-stable, and must
+    // be swapped for a real verified block vector once the node is synced (see new-coin-launch-checklist.md
+    // step 4: "Self-test vector must be a REAL historical block... not yet done" -- tracked, not forgotten).
+    static const uint8_t input[80] = { 0x00 };
+
+    static const uint8_t expected[32] = {
+        0x2b, 0xab, 0x7b, 0xb2, 0xc7, 0xce, 0xa3, 0x98, 0xac, 0xe0, 0xef, 0x5f, 0xa5, 0xc2, 0x04, 0xaf,
+        0x97, 0x9e, 0x1e, 0x77, 0x7e, 0xd5, 0x10, 0x11, 0xe0, 0x66, 0x2b, 0xd4, 0xf1, 0x6f, 0x1b, 0x18,
+    };
+
+    uint8_t output[32];
+    odocryptHash(input, sizeof(input), output);
 
     return memcmp(output, expected, sizeof(output)) == 0;
 }
@@ -770,6 +831,12 @@ bool xmrig::CpuWorker<N>::selfTest()
     }
 #   endif
 
+#   ifdef XMRIG_ALGO_ODOCRYPT
+    if (m_algorithm.family() == Algorithm::ODOCRYPT_FAM) {
+        return (N == 1) && odocryptSelfTest();
+    }
+#   endif
+
 #   ifdef XMRIG_ALGO_KRYPTOKRONA
     if (m_algorithm.family() == Algorithm::KRYPTOKRONA) {
         return (N == 1) && xkrSelfTest();
@@ -1045,6 +1112,17 @@ void xmrig::CpuWorker<N>::start()
                 case Algorithm::VERUS:
                     if (N == 1) {
                         verusHash(m_job.blob(), job.verusSolution(), m_hash);
+                    }
+                    else {
+                        valid = false;
+                    }
+                    break;
+#               endif
+
+#               ifdef XMRIG_ALGO_ODOCRYPT
+                case Algorithm::ODOCRYPT_FAM:
+                    if (N == 1) {
+                        odocryptHash(m_job.blob(), job.size(), m_hash);
                     }
                     else {
                         valid = false;

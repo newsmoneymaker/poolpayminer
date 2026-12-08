@@ -1,0 +1,8 @@
+if (WITH_ODOCRYPT)
+    add_definitions(/DXMRIG_ALGO_ODOCRYPT)
+    add_subdirectory(src/crypto/odocrypt)
+    set(ODOCRYPT_LIBRARY odocrypt)
+else()
+    remove_definitions(/DXMRIG_ALGO_ODOCRYPT)
+    set(ODOCRYPT_LIBRARY "")
+endif()

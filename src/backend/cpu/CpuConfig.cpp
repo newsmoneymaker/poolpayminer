@@ -188,6 +188,7 @@ void xmrig::CpuConfig::generate()
     count += xmrig::generate<Algorithm::VERUS>(m_threads, m_limit);
     count += xmrig::generate<Algorithm::KRYPTOKRONA>(m_threads, m_limit);
     count += xmrig::generate<Algorithm::CN_GPU_FAM>(m_threads, m_limit);
+    count += xmrig::generate<Algorithm::ODOCRYPT_FAM>(m_threads, m_limit);
 
     m_shouldSave |= count > 0;
 }
