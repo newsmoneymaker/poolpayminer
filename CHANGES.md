@@ -9,7 +9,8 @@
   epoch key, rather than rebuilt on every single hash. Plain Bitcoin-stratum wire protocol, standard
   80-byte header, nonce at the usual offset 76. CPU-only, no memory-hardness (small fixed state, fits
   entirely in L1) -- a fast algorithm, comparable to other small-state ciphers, not RandomX-class.
-  No DigiByte pool exists yet (node still syncing); this release only ships miner-side support.
+  Verified end-to-end against the live dgb-nodejs-pool (dgb.pool-pay.com): a real miner connected,
+  received an odocrypt job, and had thousands of real shares accepted by the pool.
 
 # Qubic: fix duplicate/stuck solutions caused by a weak per-thread RNG seed (1.1.48)
 
