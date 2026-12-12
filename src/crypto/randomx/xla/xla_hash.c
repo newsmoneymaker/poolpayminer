@@ -12,6 +12,6 @@ void rx_xla_finish_input_hash(void *tempHash64)
     params.pers    = NULL;
     params.perslen = 0;
 
-    yespower_tls((const uint8_t *) tempHash64, 64, &params, (yespower_binary_t *) tempHash64);
+    panthera_yespower_tls((const uint8_t *) tempHash64, 64, &params, (yespower_binary_t *) tempHash64);
     KangarooTwelve((const unsigned char *) tempHash64, 64, (unsigned char *) tempHash64, 32, 0, 0);
 }

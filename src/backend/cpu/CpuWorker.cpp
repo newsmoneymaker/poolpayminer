@@ -148,6 +148,19 @@ static void yespowerAdvcHash(const uint8_t *input, size_t size, uint8_t *output)
 }
 
 
+// SmartieCoin (SMT): yespower 1.0, N=256, r=8, no personalization, over the 80-byte block header. Confirmed
+// from the coin's own src/crypto/yespower/yespower.c, smartiecoin_yespower_v050 struct (active since
+// nSMTv050PowTime, long since passed at the real chain tip).
+static void yespowerSmtHash(const uint8_t *input, size_t size, uint8_t *output)
+{
+    static const yespower_params_t params = { YESPOWER_1_0, 256, 8, nullptr, 0 };
+
+    if (yespower_tls(input, size, &params, reinterpret_cast<yespower_binary_t *>(output)) != 0) {
+        memset(output, 0xFF, 32);
+    }
+}
+
+
 static bool yespowerR16SelfTest()
 {
     // header of a real Yenten block (height 2287592) and its yespower 1.0 hash (equal to the pool's helper and to the node)
@@ -217,6 +230,32 @@ static bool yespowerAdvcSelfTest()
 
     uint8_t output[32];
     yespowerAdvcHash(input, sizeof(input), output);
+
+    return memcmp(output, expected, sizeof(output)) == 0;
+}
+
+
+// SmartieCoin (SMT) self-test: a real mainnet block header (height 284000), pulled from the public
+// explorer's getblockhash/getblock API, hashed with the pool's own sihash helper (independently built
+// from SmartieCoin's own vendored yespower source, see critical-wrong-randomx-variant-bug) and
+// independently verified to beat the block's own recorded target (bits 0x1d479b57) before being trusted
+// here -- a genuine solved PoW, not just a params match.
+static bool yespowerSmtSelfTest()
+{
+    static const uint8_t input[80] = {
+        0x00, 0x00, 0x00, 0x20, 0xca, 0x5d, 0xc5, 0x26, 0xd5, 0x9c, 0xcb, 0x58, 0x58, 0x55, 0x10, 0x7a,
+        0xa8, 0x30, 0xc1, 0x57, 0xe4, 0x49, 0x3d, 0x5a, 0xd8, 0x6f, 0x75, 0xf2, 0x6e, 0x1f, 0xa5, 0xe0,
+        0x0c, 0x00, 0x00, 0x00, 0xce, 0xf1, 0x7c, 0xb4, 0xba, 0xfb, 0x45, 0xfb, 0xa2, 0xf4, 0xb1, 0xa6,
+        0xf9, 0x33, 0x98, 0xe5, 0x31, 0xd7, 0x06, 0xcf, 0x1f, 0x16, 0x88, 0x05, 0x02, 0x00, 0x4a, 0x19,
+        0x65, 0xda, 0x1f, 0xe3, 0xbd, 0x70, 0x1b, 0x6b, 0x57, 0x9b, 0x47, 0x1d, 0xdb, 0x18, 0x1d, 0x00
+    };
+    static const uint8_t expected[32] = {
+        0xdf, 0xa4, 0x82, 0xc6, 0x1f, 0xbd, 0xe4, 0x05, 0xfb, 0xde, 0x7e, 0xd1, 0xea, 0x5e, 0xdd, 0x0e,
+        0x06, 0x7f, 0xe4, 0xaa, 0xb2, 0x52, 0x34, 0xe3, 0x76, 0x64, 0x2f, 0xed, 0x21, 0x00, 0x00, 0x00
+    };
+
+    uint8_t output[32];
+    yespowerSmtHash(input, sizeof(input), output);
 
     return memcmp(output, expected, sizeof(output)) == 0;
 }
@@ -745,6 +784,8 @@ bool xmrig::CpuWorker<N>::selfTest()
             return yespowerTideSelfTest();
         case Algorithm::YESPOWER_ADVC:
             return yespowerAdvcSelfTest();
+        case Algorithm::YESPOWER_SMT:
+            return yespowerSmtSelfTest();
         default:
             return false;
         }
@@ -1052,6 +1093,9 @@ void xmrig::CpuWorker<N>::start()
                             break;
                         case Algorithm::YESPOWER_ADVC:
                             yespowerAdvcHash(m_job.blob(), job.size(), m_hash);
+                            break;
+                        case Algorithm::YESPOWER_SMT:
+                            yespowerSmtHash(m_job.blob(), job.size(), m_hash);
                             break;
                         default:
                             valid = false;

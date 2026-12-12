@@ -182,6 +182,7 @@ size_t inline generate<Algorithm::YESPOWER>(Threads<CpuThreads>& threads, uint32
     count += generate(Algorithm::kYESPOWER_R16, threads, Algorithm::YESPOWER_R16, limit);
     count += generate(Algorithm::kYESPOWER_TIDE, threads, Algorithm::YESPOWER_TIDE, limit);
     count += generate(Algorithm::kYESPOWER_ADVC, threads, Algorithm::YESPOWER_ADVC, limit);
+    count += generate(Algorithm::kYESPOWER_SMT, threads, Algorithm::YESPOWER_SMT, limit);
     return count;
 }
 #endif

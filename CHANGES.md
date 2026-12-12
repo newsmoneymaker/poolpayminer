@@ -1,3 +1,19 @@
+# Add yespower-smt algorithm (SmartieCoin) -- `yespower-smt` (1.1.50)
+
+* New algorithm `yespower-smt` (aliases `smt`/`smartiecoin`): SmartieCoin's PoW, yespower 1.0, N=256, r=8,
+  no personalization -- a "cache-tuned" variant confirmed directly from the coin's own
+  `src/crypto/yespower/yespower.c` (`smartiecoin_yespower_v050`, active on mainnet since 2026-09-27),
+  reusing the existing generic yespower core already shared with `yespowertide`/`yespower-advc`/
+  `yespower-r16` -- no new C++ hash port needed, just a new named profile (smallest memory footprint of
+  this family so far, 256 KB vs. 2-8 MB for the others). Self-test vector pulled from a real mainnet block
+  past the fork-activation height, verified to beat the block's own recorded target before being trusted.
+  SmartieCoin is a Bitcoin Core + Dash-style masternode fork: mining pays only the miner's share of the
+  subsidy (18%, confirmed from the coin's own `GetMasternodePayment()`), the masternode's 72% and the
+  periodic 10% treasury superblock are the pool's own concern, not this miner's. Plain Bitcoin-stratum wire
+  protocol, standard 80-byte header. Verified end-to-end against the live smt-nodejs-pool
+  (smt.pool-pay.com, TLS port): a real miner connected, received a real `yespower-smt` job, and had real
+  shares accepted by the pool (7/0).
+
 # Add Odocrypt algorithm (DigiByte) -- `odocrypt` (1.1.49)
 
 * New algorithm `odocrypt` (aliases `dgb`/`digibyte`/`odo`): DigiByte's 5th MultiAlgo PoW. A 1:1 port of

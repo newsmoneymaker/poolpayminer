@@ -95,6 +95,12 @@ public:
                                         // third/fourth bytes here disambiguate it; do not alias this to YESPOWER_R16, an earlier research pass on this
                                         // coin wrongly assumed the dead/unused yespower.c v2 branch (N=4096,r=16) was the real consensus PoW when the
                                         // REAL one (this entry) is GetPoWHash's own inline yespower_1_0_v2 params struct, genuinely different.
+        YESPOWER_SMT    = 0x79120000,   // "yespower-smt"     yespower 1.0, N=256, r=8, no personalization, 256 KB (SmartieCoin / SMT). Confirmed from the
+                                        // coin's own src/crypto/yespower/yespower.c, smartiecoin_yespower_v050 struct, active since nSMTv050PowTime
+                                        // (long since passed at the real chain tip) -- the file also has two OLDER, now-inactive param sets for
+                                        // historical blocks (N=4096/r=32/pers"WaviBanana" and N=2048/r=32/no-pers), irrelevant for a pool mining only
+                                        // current blocks. Memory byte 0x12 = log2(128*8*256) = log2(262144) = 18, smallest of this family so far --
+                                        // do not alias to YESPOWER_TIDE (same "no personalization" shape but different N/r, hence a different hash).
         // The second byte here (as with every other id above) is log2(memory bytes) for l3()/auto thread-count sizing, NOT the
         // algorithm's "r" parameter -- 128*r*N bytes of smix scratch space: r8 N=2048 -> 2 MB (2^21), r16 N=4096 -> 8 MB (2^23),
         // r32 N=4096 -> 16 MB (2^24). An earlier version of this file used 0x08/0x16/0x32 (the literal r digits, read as hex),
@@ -311,6 +317,7 @@ public:
     static const char* kYESPOWER_R16;
     static const char* kYESPOWER_TIDE;
     static const char* kYESPOWER_ADVC;
+    static const char* kYESPOWER_SMT;
 #   endif
 
 #   ifdef XMRIG_ALGO_YESCRYPT
@@ -371,7 +378,7 @@ public:
     inline size_t l2() const                                { return l2(m_id); }
     inline uint32_t family() const                          { return family(m_id); }
     // the algorithms that speak Bitcoin's Stratum (mining.subscribe/notify with coinb1/coinb2, see EthStratumClient) and are mined over an 80 byte header
-    static inline constexpr bool isBitcoinStratum(Id id)    { return id == GHOSTRIDER_RTM || id == FORTUNEHASH_FTB || id == MINOTAURX_CAS || id == YESPOWER_R16 || id == YESPOWER_TIDE || id == YESPOWER_ADVC || id == YESCRYPT_R8 || id == YESCRYPT_R16 || id == YESCRYPT_R32 || id == FLEX_KCN || id == FLEX_LCN || id == VERUSHASH || id == ODOCRYPT; }
+    static inline constexpr bool isBitcoinStratum(Id id)    { return id == GHOSTRIDER_RTM || id == FORTUNEHASH_FTB || id == MINOTAURX_CAS || id == YESPOWER_R16 || id == YESPOWER_TIDE || id == YESPOWER_ADVC || id == YESPOWER_SMT || id == YESCRYPT_R8 || id == YESCRYPT_R16 || id == YESCRYPT_R32 || id == FLEX_KCN || id == FLEX_LCN || id == VERUSHASH || id == ODOCRYPT; }
     inline bool isBitcoinStratum() const                    { return isBitcoinStratum(m_id); }
     inline uint32_t minIntensity() const                    { return ((m_id == GHOSTRIDER_RTM || m_id == FORTUNEHASH_FTB) ? 8 : 1); };
     inline uint32_t maxIntensity() const                    { return isCN() ? 5 : ((m_id == GHOSTRIDER_RTM || m_id == FORTUNEHASH_FTB) ? 8 : 1); };

@@ -74,18 +74,18 @@ typedef struct {
 } yespower_binary_t;
 
 /**
- * yespower_init_local(local):
+ * panthera_yespower_init_local(local):
  * Initialize the thread-local (RAM) data structure.  Actual memory allocation
- * is currently fully postponed until a call to yespower().
+ * is currently fully postponed until a call to panthera_yespower().
  *
  * Return 0 on success; or -1 on error.
  *
  * MT-safe as long as local is local to the thread.
  */
-extern int yespower_init_local(yespower_local_t *local);
+extern int panthera_yespower_init_local(yespower_local_t *local);
 
 /**
- * yespower_free_local(local):
+ * panthera_yespower_free_local(local):
  * Free memory that may have been allocated for an initialized thread-local
  * (RAM) data structure.
  *
@@ -93,34 +93,34 @@ extern int yespower_init_local(yespower_local_t *local);
  *
  * MT-safe as long as local is local to the thread.
  */
-extern int yespower_free_local(yespower_local_t *local);
+extern int panthera_yespower_free_local(yespower_local_t *local);
 
 /**
- * yespower(local, src, srclen, params, dst):
- * Compute yespower(src[0 .. srclen - 1], N, r), to be checked for "< target".
+ * panthera_yespower(local, src, srclen, params, dst):
+ * Compute panthera_yespower(src[0 .. srclen - 1], N, r), to be checked for "< target".
  * local is the thread-local data structure, allowing to preserve and reuse a
  * memory allocation across calls, thereby reducing processing overhead.
  *
  * Return 0 on success; or -1 on error.
  *
- * local must be initialized with yespower_init_local().
+ * local must be initialized with panthera_yespower_init_local().
  *
  * MT-safe as long as local and dst are local to the thread.
  */
-extern int yespower(yespower_local_t *local,
+extern int panthera_yespower(yespower_local_t *local,
     const uint8_t *src, size_t srclen,
     const yespower_params_t *params, yespower_binary_t *dst);
 
 /**
- * yespower_tls(src, srclen, params, dst):
- * Compute yespower(src[0 .. srclen - 1], N, r), to be checked for "< target".
+ * panthera_yespower_tls(src, srclen, params, dst):
+ * Compute panthera_yespower(src[0 .. srclen - 1], N, r), to be checked for "< target".
  * The memory allocation is maintained internally using thread-local storage.
  *
  * Return 0 on success; or -1 on error.
  *
  * MT-safe as long as dst is local to the thread.
  */
-extern int yespower_tls(const uint8_t *src, size_t srclen,
+extern int panthera_yespower_tls(const uint8_t *src, size_t srclen,
     const yespower_params_t *params, yespower_binary_t *dst);
 
 #ifdef __cplusplus

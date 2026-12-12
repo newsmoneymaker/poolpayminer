@@ -122,6 +122,7 @@ const char* Algorithm::kYESPOWER        = "yespower-r16";
 const char* Algorithm::kYESPOWER_R16    = "yespower-r16";
 const char* Algorithm::kYESPOWER_TIDE   = "yespowertide";
 const char* Algorithm::kYESPOWER_ADVC   = "yespower-advc";
+const char* Algorithm::kYESPOWER_SMT    = "yespower-smt";
 #endif
 
 #ifdef XMRIG_ALGO_YESCRYPT
@@ -243,6 +244,7 @@ static const std::map<uint32_t, const char *> kAlgorithmNames = {
     ALGO_NAME(YESPOWER_R16),
     ALGO_NAME(YESPOWER_TIDE),
     ALGO_NAME(YESPOWER_ADVC),
+    ALGO_NAME(YESPOWER_SMT),
 #   endif
 
 #   ifdef XMRIG_ALGO_YESCRYPT
@@ -429,6 +431,9 @@ static const std::map<const char *, Algorithm::Id, aliasCompare> kAlgorithmAlias
 
     ALGO_ALIAS_AUTO(YESPOWER_ADVC),  ALGO_ALIAS(YESPOWER_ADVC, "advc"),
                                      ALGO_ALIAS(YESPOWER_ADVC, "adventurecoin"),
+
+    ALGO_ALIAS_AUTO(YESPOWER_SMT),   ALGO_ALIAS(YESPOWER_SMT, "smt"),
+                                     ALGO_ALIAS(YESPOWER_SMT, "smartiecoin"),
 #   endif
 
 #   ifdef XMRIG_ALGO_YESCRYPT
@@ -559,7 +564,7 @@ std::vector<xmrig::Algorithm> xmrig::Algorithm::all(const std::function<bool(con
         GHOSTRIDER_RTM,
         FORTUNEHASH_FTB,
         MINOTAURX_CAS,
-        YESPOWER_R16, YESPOWER_TIDE, YESPOWER_ADVC,
+        YESPOWER_R16, YESPOWER_TIDE, YESPOWER_ADVC, YESPOWER_SMT,
         YESCRYPT_R8, YESCRYPT_R16, YESCRYPT_R32,
         FLEX_KCN, FLEX_LCN,
         X16RS_HAC,

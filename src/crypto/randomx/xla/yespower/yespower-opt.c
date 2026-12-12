@@ -1019,14 +1019,14 @@ static void smix(uint8_t *B, size_t r, uint32_t N,
 #undef smix
 
 /**
- * yespower(local, src, srclen, params, dst):
- * Compute yespower(src[0 .. srclen - 1], N, r), to be checked for "< target".
+ * panthera_yespower(local, src, srclen, params, dst):
+ * Compute panthera_yespower(src[0 .. srclen - 1], N, r), to be checked for "< target".
  * local is the thread-local data structure, allowing to preserve and reuse a
  * memory allocation across calls, thereby reducing its overhead.
  *
  * Return 0 on success; or -1 on error.
  */
-int yespower(yespower_local_t *local,
+int panthera_yespower(yespower_local_t *local,
     const uint8_t *src, size_t srclen,
     const yespower_params_t *params,
     yespower_binary_t *dst)
@@ -1120,13 +1120,13 @@ fail:
 }
 
 /**
- * yespower_tls(src, srclen, params, dst):
- * Compute yespower(src[0 .. srclen - 1], N, r), to be checked for "< target".
+ * panthera_yespower_tls(src, srclen, params, dst):
+ * Compute panthera_yespower(src[0 .. srclen - 1], N, r), to be checked for "< target".
  * The memory allocation is maintained internally using thread-local storage.
  *
  * Return 0 on success; or -1 on error.
  */
-int yespower_tls(const uint8_t *src, size_t srclen,
+int panthera_yespower_tls(const uint8_t *src, size_t srclen,
     const yespower_params_t *params, yespower_binary_t *dst)
 {
 	static __thread int initialized = 0;
@@ -1137,16 +1137,16 @@ int yespower_tls(const uint8_t *src, size_t srclen,
 		initialized = 1;
 	}
 
-	return yespower(&local, src, srclen, params, dst);
+	return panthera_yespower(&local, src, srclen, params, dst);
 }
 
-int yespower_init_local(yespower_local_t *local)
+int panthera_yespower_init_local(yespower_local_t *local)
 {
 	init_region(local);
 	return 0;
 }
 
-int yespower_free_local(yespower_local_t *local)
+int panthera_yespower_free_local(yespower_local_t *local)
 {
 	return free_region(local);
 }
