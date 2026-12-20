@@ -21,7 +21,9 @@
 #include "base/kernel/Process.h"
 #include "autoswitch/AutoSwitch.h"
 #include "riecoin/Dispatch.h"
+#ifndef XMRIG_OS_ANDROID
 #include "qubic/Dispatch.h"
+#endif
 
 
 int main(int argc, char **argv)
@@ -38,10 +40,12 @@ int main(int argc, char **argv)
         return riecoinExitCode;
     }
 
+#ifndef XMRIG_OS_ANDROID
     int qubicExitCode = 0;
     if (qubic::maybeDispatch(argc, argv, qubicExitCode)) {
         return qubicExitCode;
     }
+#endif
 
     Process process(argc, argv);
     const Entry::Id entry = Entry::get(process);

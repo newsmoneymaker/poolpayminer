@@ -31,14 +31,15 @@ extern "C" {
 #include "../yespower/yespower.h"
 }
 
-// sph_sha2.c in src/crypto/ghostrider/ only implements SHA-224/256 (a modernized rewrite, no
-// SHA-384/512 at all -- confirmed empty via `nm`) -- GhostRider itself never needed the 512-bit
-// variant, so nobody ever vendored it there. Rather than vendor yet another sphlib copy of SHA-512
-// (several already exist scattered across this tree, see x16rs/sha3/sha2big.c) for one single
-// standard, unmodified hash with no coin-specific tweak at all, use OpenSSL's own SHA512() directly
-// (already linked into this binary for TLS, see cmake/OpenSSL.cmake) -- correctness-equivalent and
-// avoids reintroducing the vendored-symbol-collision class of bug for a primitive this generic.
-#include <openssl/sha.h>
+// sph_sha2.c in src/crypto/ghostrider/ only implemented SHA-224/256 (GhostRider itself never needed
+// the 512-bit variant) -- sha2big.c in this directory now supplies the missing SHA-384/512 compiled
+// code (see that file's own header comment), using this same sph_sha2.h for its declarations. This
+// used to call OpenSSL's SHA512() directly instead, which broke on any build without TLS/OpenSSL
+// (e.g. Android -- no sph_*.h here has its own extern "C" guard, hence the wrapper below, same
+// pattern already used for yespower.h just above).
+extern "C" {
+#include "../ghostrider/sph_sha2.h"
+}
 
 #include <cstring>
 #include <cstdlib>
@@ -68,6 +69,7 @@ CORE_HASH( 3, echo512);
 CORE_HASH( 4, fugue512);
 CORE_HASH( 5, groestl512);
 CORE_HASH( 6, hamsi512);
+CORE_HASH( 7, sha512);
 CORE_HASH( 8, jh512);
 CORE_HASH( 9, keccak512);
 CORE_HASH(10, luffa512);
@@ -85,12 +87,6 @@ static void h15(const uint8_t* data, uint8_t* output)
     sph_whirlpool_init(&ctx);
     sph_whirlpool(&ctx, data, 64);
     sph_whirlpool_close(&ctx, output);
-}
-
-// Index 7: SHA-512, via OpenSSL (see the include comment above for why).
-static void h7(const uint8_t* data, uint8_t* output)
-{
-    SHA512(data, 64, output);
 }
 
 using core_hash_func = void (*)(const uint8_t* data, uint8_t* output);
@@ -175,7 +171,12 @@ void hash(const uint8_t* data, size_t size, uint8_t* output)
 
     // Initial SHA512 of the variable-length input -> 64-byte running state.
     uint8_t state[64] = {0};
-    SHA512(data, size, state);
+    {
+        sph_sha512_context sha512ctx;
+        sph_sha512_init(&sha512ctx);
+        sph_sha512(&sha512ctx, data, size);
+        sph_sha512_close(&sha512ctx, state);
+    }
 
     // Assign each node's algo from the INITIAL hash's own bytes (fixed once per input, not re-derived
     // mid-traversal). Node 21 (the gate every path reaches) is forced to 16 (yespower) -- this is

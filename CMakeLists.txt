@@ -159,25 +159,39 @@ endif()
 # disk by src/riecoin/Dispatch.cpp before it is run) so one downloaded file is enough for -a ric, instead of
 # poolpayminer[.exe] and rieMiner[.exe] having to be kept together (a real support problem: a user who replaced only
 # poolpayminer.exe on an update got a silent instant-exit because rieMiner.exe was missing next to it).
-set(RIEMINER_BIN_DIR "/root/claude/ric" CACHE PATH "Directory containing the prebuilt rieMiner binaries to embed")
-if (XMRIG_OS_WIN)
-    set(RIEMINER_SRC_BIN "${RIEMINER_BIN_DIR}/rieMiner-win64.exe")
-else()
-    set(RIEMINER_SRC_BIN "${RIEMINER_BIN_DIR}/rieMiner-linux-x64")
-endif()
-set(RIEMINER_BLOB_CPP "${CMAKE_BINARY_DIR}/generated/RieMinerBlob.cpp")
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/generated")
-if (EXISTS "${RIEMINER_SRC_BIN}")
-    execute_process(
-        COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/embed_binary.py" "${RIEMINER_SRC_BIN}" "${RIEMINER_BLOB_CPP}" "kRieMinerBlob"
-        RESULT_VARIABLE RIEMINER_EMBED_RESULT
-    )
-    if (NOT RIEMINER_EMBED_RESULT EQUAL 0)
-        message(FATAL_ERROR "Failed to embed rieMiner binary from ${RIEMINER_SRC_BIN}")
-    endif()
-else()
-    message(WARNING "rieMiner binary not found at ${RIEMINER_SRC_BIN}: this build's -a ric will not be able to extract its own copy. Set -DRIEMINER_BIN_DIR=... or place the binaries there.")
+# Never do this for Android: -a ric is never used there (no rieMiner binary was ever built for Android, see
+# poolpayminer-mobile/lib/coins.dart's own comment on why Riecoin is absent from that app), and before this
+# guard existed, the HOST's own desktop rieMiner-linux-x64 binary (built for an unrelated Linux/Riecoin task)
+# was getting embedded wholesale into the Android libminer.so every time its build dir's cache was
+# reconfigured from scratch -- ~2.4MB of dead x86-64 code nobody could ever run on a phone, and exactly the
+# kind of "one executable smuggling another executable inside it" pattern a malware scanner (Google Play
+# Protect included) is built to flag. Confirmed 2026-12-20: write a zero-byte stub instead, same as the
+# "not found" branch below already does.
+if (ANDROID)
+    set(RIEMINER_BLOB_CPP "${CMAKE_BINARY_DIR}/generated/RieMinerBlob.cpp")
+    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/generated")
     file(WRITE "${RIEMINER_BLOB_CPP}" "namespace xmrig {\nnamespace riecoin {\nextern const unsigned char kRieMinerBlob[] = {0};\nextern const unsigned long kRieMinerBlob_len = 0UL;\n}\n}\n")
+else()
+    set(RIEMINER_BIN_DIR "/root/claude/ric" CACHE PATH "Directory containing the prebuilt rieMiner binaries to embed")
+    if (XMRIG_OS_WIN)
+        set(RIEMINER_SRC_BIN "${RIEMINER_BIN_DIR}/rieMiner-win64.exe")
+    else()
+        set(RIEMINER_SRC_BIN "${RIEMINER_BIN_DIR}/rieMiner-linux-x64")
+    endif()
+    set(RIEMINER_BLOB_CPP "${CMAKE_BINARY_DIR}/generated/RieMinerBlob.cpp")
+    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/generated")
+    if (EXISTS "${RIEMINER_SRC_BIN}")
+        execute_process(
+            COMMAND python3 "${CMAKE_SOURCE_DIR}/tools/embed_binary.py" "${RIEMINER_SRC_BIN}" "${RIEMINER_BLOB_CPP}" "kRieMinerBlob"
+            RESULT_VARIABLE RIEMINER_EMBED_RESULT
+        )
+        if (NOT RIEMINER_EMBED_RESULT EQUAL 0)
+            message(FATAL_ERROR "Failed to embed rieMiner binary from ${RIEMINER_SRC_BIN}")
+        endif()
+    else()
+        message(WARNING "rieMiner binary not found at ${RIEMINER_SRC_BIN}: this build's -a ric will not be able to extract its own copy. Set -DRIEMINER_BIN_DIR=... or place the binaries there.")
+        file(WRITE "${RIEMINER_BLOB_CPP}" "namespace xmrig {\nnamespace riecoin {\nextern const unsigned char kRieMinerBlob[] = {0};\nextern const unsigned long kRieMinerBlob_len = 0UL;\n}\n}\n")
+    endif()
 endif()
 
 set(SOURCES
@@ -197,12 +211,24 @@ set(SOURCES
     src/autoswitch/AutoSwitch.cpp
     src/riecoin/Dispatch.cpp
     "${RIEMINER_BLOB_CPP}"
-    src/qubic/Dispatch.cpp
-    src/crypto/qubic/keyUtils.cpp
-    src/crypto/qubic/keyUtilsEcc.cpp
     src/Summary.cpp
     src/xmrig.cpp
    )
+
+# Qubic support (src/qubic, src/crypto/qubic) is excluded on Android: its keyUtilsEcc.cpp hard-requires
+# the x86-only ADX/BMI2/RDRAND intrinsics (see the comment below, kept for every other platform) with no
+# ARM fallback, and its qatum.h unconditionally includes OpenSSL headers regardless of WITH_TLS, which
+# this cross-compile doesn't build. Out of scope anyway -- this Android build targets rx/pp (PoolPayCoin)
+# only, never Qubic -- so instead of porting unrelated x86/OpenSSL-coupled code to ARM, it's left out of
+# SOURCES and xmrig.cpp's call into it is compiled out (XMRIG_OS_ANDROID, see cmake/os.cmake) for this
+# target. No change to Qubic's own logic on any platform that already builds it.
+if (NOT ANDROID)
+    list(APPEND SOURCES
+        src/qubic/Dispatch.cpp
+        src/crypto/qubic/keyUtils.cpp
+        src/crypto/qubic/keyUtilsEcc.cpp
+        )
+endif()
 
 # Qubic's vendored FourQ curve arithmetic (src/crypto/qubic/FourQCurve.h, included only by
 # keyUtilsEcc.cpp) uses the ADX/BMI2/RDRAND intrinsics (_addcarry_u64 etc.) throughout its field
@@ -218,7 +244,7 @@ set(SOURCES
 # curve math, and poolpayminer's Qubic mode never calls it -- direct-address only, no custodial seed
 # path). Every OTHER algorithm, and now Qubic's own mining/networking code too, works on CPUs older
 # than Haswell/Excavator (~2013+); only a caller of getPublicKeyFromPrivateKey would need that CPU.
-if (CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+if (NOT ANDROID AND (CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID MATCHES "GNU"))
     set_source_files_properties(
         src/crypto/qubic/keyUtilsEcc.cpp
         PROPERTIES COMPILE_FLAGS "-madx -mbmi2 -mrdrnd"
@@ -296,7 +322,10 @@ else()
         )
 
     if (XMRIG_OS_ANDROID)
-        set(EXTRA_LIBS pthread rt dl log)
+        # Modern Android NDKs (API 21+) merged pthread and rt into libc itself -- there is no separate
+        # libpthread.so/librt.so to link (ld.lld fails with "unable to find library" if asked to), unlike
+        # glibc/Linux where they're still separate. dl and log remain real separate libraries on Android.
+        set(EXTRA_LIBS dl log)
     elseif (XMRIG_OS_LINUX)
         list(APPEND SOURCES_OS
             src/crypto/common/LinuxMemory.h
@@ -381,5 +410,13 @@ if (WIN32)
 endif()
 
 if (CMAKE_CXX_COMPILER_ID MATCHES Clang AND CMAKE_BUILD_TYPE STREQUAL Release AND NOT CMAKE_GENERATOR STREQUAL Xcode)
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND ${CMAKE_STRIP} "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>")
+    # Use CMAKE_PROJECT_NAME here, not PROJECT_NAME: cmake/OpenSSL.cmake renames CMAKE_PROJECT_NAME to
+    # "xmrig-notls" when WITH_TLS=OFF (so a no-TLS build produces a distinctly-named binary), but never
+    # touches PROJECT_NAME -- which still holds the original "xmrig" from the top-level project() call.
+    # Using PROJECT_NAME here pointed this at a target that was never created whenever WITH_TLS=OFF was
+    # combined with a Clang Release build (previously untested combination: this repo's only WITH_TLS=OFF
+    # builds so far were Linux/gcc; Clang Release+WITH_TLS=OFF is exactly what an Android NDK cross-compile
+    # needs), producing "No TARGET 'xmrig' has been created in this directory". Build-script bug, not a
+    # hashing/protocol change.
+    add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD COMMAND ${CMAKE_STRIP} "$<TARGET_FILE:${CMAKE_PROJECT_NAME}>")
 endif()

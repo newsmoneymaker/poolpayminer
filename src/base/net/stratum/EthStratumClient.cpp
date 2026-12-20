@@ -42,7 +42,7 @@ extern "C" {
 }
 
 #include "base/tools/Cvt.h"
-#include <openssl/evp.h>
+#include "base/crypto/sha3.h"
 
 // Kylacoin (KCN) and Lyncoin (LCN) only: both forks' CTransaction::ComputeHash()/CMutableTransaction::GetHash()
 // use "Hash3Writer" (src/hash.h): double, real NIST SHA3-256 (domain separator 0x06, confirmed in each node's
@@ -58,30 +58,18 @@ extern "C" {
 // per-tx leaf hash is coin/version-conditional, and any OTHER (non-coinbase) transaction in a block already
 // arrives from the node's own getblocktemplate with its real, already-correctly-hashed txid -- only the
 // coinbase is built fresh here and needs its hash computed to match.
-// OpenSSL (already linked for TLS) has had EVP_sha3_256() since 1.1.1 -- no second SHA3 implementation needed.
+// Used to call OpenSSL's EVP_sha3_256() directly (it's had real NIST SHA3 since 1.1.1) -- broke on
+// any build without TLS/OpenSSL (e.g. Android). This project already vendors its own real NIST
+// SHA3 (base/crypto/sha3.*, used elsewhere already) -- no OpenSSL dependency needed for this either.
 static bool sha3d_flex_coinbase(uint8_t *out32, const uint8_t *data, size_t size)
 {
     uint8_t tmp[32];
-    unsigned int len = 0;
 
-    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
-    if (!ctx) {
+    if (sha3_HashBuffer(256, SHA3_FLAGS_NONE, data, static_cast<unsigned>(size), tmp, sizeof(tmp)) != SHA3_RETURN_OK) {
         return false;
     }
 
-    bool ok = (EVP_DigestInit_ex(ctx, EVP_sha3_256(), nullptr) == 1) &&
-              (EVP_DigestUpdate(ctx, data, size) == 1) &&
-              (EVP_DigestFinal_ex(ctx, tmp, &len) == 1);
-
-    if (ok) {
-        EVP_MD_CTX_reset(ctx);
-        ok = (EVP_DigestInit_ex(ctx, EVP_sha3_256(), nullptr) == 1) &&
-             (EVP_DigestUpdate(ctx, tmp, sizeof(tmp)) == 1) &&
-             (EVP_DigestFinal_ex(ctx, out32, &len) == 1);
-    }
-
-    EVP_MD_CTX_free(ctx);
-    return ok;
+    return sha3_HashBuffer(256, SHA3_FLAGS_NONE, tmp, sizeof(tmp), out32, 32) == SHA3_RETURN_OK;
 }
 #endif
 

@@ -28,6 +28,10 @@
 #   include <sys/types.h>
 #   include <sys/wait.h>
 #   include <unistd.h>
+// struct sockaddr_in and htons/htonl: glibc's <netdb.h>/<sys/socket.h> pull these in transitively, but
+// Android's bionic libc doesn't, so the Android NDK cross-compile needs them included explicitly.
+#   include <arpa/inet.h>
+#   include <netinet/in.h>
 #endif
 
 #ifdef XMRIG_FEATURE_TLS

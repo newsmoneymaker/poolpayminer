@@ -1,6 +1,8 @@
 /* Auto-generated: force-included when compiling x16rs.c, to prevent its vendored classic
    SPH hash chain colliding with the SAME family already vendored (under the same symbol
-   names) in src/crypto/ghostrider/ and src/crypto/flex/sph/ -- see the
+   names) in src/crypto/ghostrider/ and src/crypto/flex/sph/ (and, since 2026-12-20,
+   src/crypto/minotaurx/sha2big.c's own sph_sha384/512 -- the one piece ghostrider's own
+   sph_sha2.c never implemented) -- see the
    critical-vendored-lib-symbol-collision lesson: two static archives defining the same
    symbol link with NO error, and archive order silently decides which implementation every
    caller (including this library's OWN internal calls) actually gets. x16rs.c #includes all
@@ -170,6 +172,14 @@
 #define sph_luffa512_addbits_and_close x16rs_sph_luffa512_addbits_and_close
 #define sph_luffa512_close x16rs_sph_luffa512_close
 #define sph_luffa512_init x16rs_sph_luffa512_init
+#define sph_sha384 x16rs_sph_sha384
+#define sph_sha384_addbits_and_close x16rs_sph_sha384_addbits_and_close
+#define sph_sha384_close x16rs_sph_sha384_close
+#define sph_sha384_comp x16rs_sph_sha384_comp
+#define sph_sha384_init x16rs_sph_sha384_init
+#define sph_sha512_addbits_and_close x16rs_sph_sha512_addbits_and_close
+#define sph_sha512_close x16rs_sph_sha512_close
+#define sph_sha512_init x16rs_sph_sha512_init
 #define sph_shabal192 x16rs_sph_shabal192
 #define sph_shabal192_addbits_and_close x16rs_sph_shabal192_addbits_and_close
 #define sph_shabal192_close x16rs_sph_shabal192_close

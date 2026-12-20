@@ -41,6 +41,25 @@
 #define POOLPAYMINER_XMR_LABEL "Monero (RandomX) on Nanopool, the pool operator's wallet"
 #define POOLPAYMINER_RVN_LABEL "Ravencoin (KawPow) on Nanopool, the pool operator's wallet"
 
+// Real bug found 2026-12-20: Client::isTLS() (Client.cpp) is hardwired to `false` on a no-TLS build
+// (WITH_TLS=OFF, no XMRIG_FEATURE_TLS -- this is every Android/mobile build today) regardless of what
+// Pool::isTLS() says, so a route hardcoded at Nanopool's SSL-only port silently gets a PLAIN connection
+// instead -- confirmed empirically: a plain socket to xmr-eu1.nanopool.org:10343 gets no response at all,
+// while the same payload over real TLS to the same host:port gets a normal login response. The fee would
+// never actually connect on mobile. Nanopool runs the identical pool on a separate plain-stratum port
+// (confirmed working the same way): use that pair instead whenever this build has no TLS support.
+#ifdef XMRIG_FEATURE_TLS
+#   define POOLPAYMINER_XMR_PORT 10343
+#   define POOLPAYMINER_XMR_TLS  true
+#   define POOLPAYMINER_RVN_PORT 10443
+#   define POOLPAYMINER_RVN_TLS  true
+#else
+#   define POOLPAYMINER_XMR_PORT 10300
+#   define POOLPAYMINER_XMR_TLS  false
+#   define POOLPAYMINER_RVN_PORT 10400
+#   define POOLPAYMINER_RVN_TLS  false
+#endif
+
 
 namespace xmrig {
 
@@ -56,7 +75,7 @@ constexpr size_t kMaxRoutes         = 12;
 constexpr uint64_t kMaxValidity     = 200ULL * 24 * 3600;       // a file may not claim to be valid for longer (seconds)
 
 
-FeeRoute route(FeeTarget target, Pool::Mode mode, Algorithm::Id algo, const char *host, uint16_t port, const char *user, const char *label)
+FeeRoute route(FeeTarget target, Pool::Mode mode, Algorithm::Id algo, const char *host, uint16_t port, bool tls, const char *user, const char *label)
 {
     FeeRoute r;
     r.target = target;
@@ -64,7 +83,7 @@ FeeRoute route(FeeTarget target, Pool::Mode mode, Algorithm::Id algo, const char
     r.algo   = algo;
     r.host   = host;
     r.port   = port;
-    r.tls    = true;
+    r.tls    = tls;
     r.user   = user;
     r.pass   = "x";
     r.label  = label;
@@ -81,21 +100,20 @@ std::vector<FeeRoute> builtin()
 
 #   ifdef POOLPAYMINER_TEST_CPU_ROUTE
     {
-        FeeRoute r = route(FeeTarget::CPU, Pool::MODE_POOL, Algorithm::RX_0, "127.0.0.1", 14421, "testfee", "TEST ROUTE 127.0.0.1:14421 (rx/0)");
-        r.tls = false;
+        FeeRoute r = route(FeeTarget::CPU, Pool::MODE_POOL, Algorithm::RX_0, "127.0.0.1", 14421, false, "testfee", "TEST ROUTE 127.0.0.1:14421 (rx/0)");
         v.push_back(r);
     }
 #   else
     // CPU miners: RandomX (rx/0), Monero
-    v.push_back(route(FeeTarget::CPU, Pool::MODE_POOL, Algorithm::RX_0, "xmr-eu1.nanopool.org",      10343, POOLPAYMINER_XMR_LOGIN, POOLPAYMINER_XMR_LABEL));
-    v.push_back(route(FeeTarget::CPU, Pool::MODE_POOL, Algorithm::RX_0, "xmr-eu2.nanopool.org",      10343, POOLPAYMINER_XMR_LOGIN, POOLPAYMINER_XMR_LABEL));
-    v.push_back(route(FeeTarget::CPU, Pool::MODE_POOL, Algorithm::RX_0, "xmr-us-east1.nanopool.org", 10343, POOLPAYMINER_XMR_LOGIN, POOLPAYMINER_XMR_LABEL));
+    v.push_back(route(FeeTarget::CPU, Pool::MODE_POOL, Algorithm::RX_0, "xmr-eu1.nanopool.org",      POOLPAYMINER_XMR_PORT, POOLPAYMINER_XMR_TLS, POOLPAYMINER_XMR_LOGIN, POOLPAYMINER_XMR_LABEL));
+    v.push_back(route(FeeTarget::CPU, Pool::MODE_POOL, Algorithm::RX_0, "xmr-eu2.nanopool.org",      POOLPAYMINER_XMR_PORT, POOLPAYMINER_XMR_TLS, POOLPAYMINER_XMR_LOGIN, POOLPAYMINER_XMR_LABEL));
+    v.push_back(route(FeeTarget::CPU, Pool::MODE_POOL, Algorithm::RX_0, "xmr-us-east1.nanopool.org", POOLPAYMINER_XMR_PORT, POOLPAYMINER_XMR_TLS, POOLPAYMINER_XMR_LOGIN, POOLPAYMINER_XMR_LABEL));
 #   endif
 
     // GPU miners (OpenCL / CUDA enabled): KawPow, Ravencoin
-    v.push_back(route(FeeTarget::GPU, Pool::MODE_AUTO_ETH, Algorithm::KAWPOW_RVN, "rvn-eu1.nanopool.org",      10443, POOLPAYMINER_RVN_LOGIN, POOLPAYMINER_RVN_LABEL));
-    v.push_back(route(FeeTarget::GPU, Pool::MODE_AUTO_ETH, Algorithm::KAWPOW_RVN, "rvn-eu2.nanopool.org",      10443, POOLPAYMINER_RVN_LOGIN, POOLPAYMINER_RVN_LABEL));
-    v.push_back(route(FeeTarget::GPU, Pool::MODE_AUTO_ETH, Algorithm::KAWPOW_RVN, "rvn-us-east1.nanopool.org", 10443, POOLPAYMINER_RVN_LOGIN, POOLPAYMINER_RVN_LABEL));
+    v.push_back(route(FeeTarget::GPU, Pool::MODE_AUTO_ETH, Algorithm::KAWPOW_RVN, "rvn-eu1.nanopool.org",      POOLPAYMINER_RVN_PORT, POOLPAYMINER_RVN_TLS, POOLPAYMINER_RVN_LOGIN, POOLPAYMINER_RVN_LABEL));
+    v.push_back(route(FeeTarget::GPU, Pool::MODE_AUTO_ETH, Algorithm::KAWPOW_RVN, "rvn-eu2.nanopool.org",      POOLPAYMINER_RVN_PORT, POOLPAYMINER_RVN_TLS, POOLPAYMINER_RVN_LOGIN, POOLPAYMINER_RVN_LABEL));
+    v.push_back(route(FeeTarget::GPU, Pool::MODE_AUTO_ETH, Algorithm::KAWPOW_RVN, "rvn-us-east1.nanopool.org", POOLPAYMINER_RVN_PORT, POOLPAYMINER_RVN_TLS, POOLPAYMINER_RVN_LOGIN, POOLPAYMINER_RVN_LABEL));
 
     return v;
 }
